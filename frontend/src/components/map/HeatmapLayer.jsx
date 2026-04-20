@@ -2,29 +2,40 @@ import { useEffect } from 'react';
 import { useMap } from 'react-leaflet';
 import L from 'leaflet';
 
-// leaflet.heat requires L to be global
-window.L = L;
-import 'leaflet.heat';
-
 const HeatmapLayer = ({ points }) => {
   const map = useMap();
 
   useEffect(() => {
     if (!points || points.length === 0) return;
 
-    // points is an array of [lat, lng, intensity]
-    const heatLayer = L.heatLayer(points, {
-      radius: 25,
-      blur: 15,
-      maxZoom: 10,
-      max: 100, // our scores range up to 100
-      gradient: { 0.4: 'cyan', 0.6: 'lime', 0.8: 'yellow', 1.0: 'red' }
-    });
+    let heatLayer = null;
 
-    heatLayer.addTo(map);
+    // Only run on client
+    if (typeof window !== 'undefined') {
+      window.L = L;
+      // Dynamically import leaflet.heat to prevent SSR / strict mode crashes
+      import('leaflet.heat').then(() => {
+        if (!map) return;
+        
+        // Ensure points are valid before feeding into heatLayer
+        const validPoints = points.filter(p => Array.isArray(p) && p.length >= 2);
+        
+        heatLayer = L.heatLayer(validPoints, {
+          radius: 25,
+          blur: 15,
+          maxZoom: 10,
+          max: 100,
+          gradient: { 0.4: 'cyan', 0.6: 'lime', 0.8: 'yellow', 1.0: 'red' }
+        });
+
+        heatLayer.addTo(map);
+      }).catch(err => console.error("Failed to load leaflet.heat", err));
+    }
 
     return () => {
-      map.removeLayer(heatLayer);
+      if (heatLayer && map) {
+        map.removeLayer(heatLayer);
+      }
     };
   }, [map, points]);
 

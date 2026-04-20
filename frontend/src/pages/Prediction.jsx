@@ -1,24 +1,32 @@
 import React, { useState } from 'react';
-import { Activity, TrendingUp } from 'lucide-react';
+import { Activity, TrendingUp, Brain, MapPin } from 'lucide-react';
 import axios from 'axios';
 import { MapContainer, TileLayer } from 'react-leaflet';
 import HeatmapLayer from '../components/map/HeatmapLayer';
 import 'leaflet/dist/leaflet.css';
-import Card from '../components/ui/Card';
-import Button from '../components/ui/Button';
-import Alert from '../components/ui/Alert';
 
 const mockHeatmapData = [
-  [38.9072, -77.0369, 85],
-  [38.8977, -77.0365, 95],
-  [38.9102, -77.0450, 45],
-  [38.8893, -77.0502, 30],
-  [38.9000, -77.0100, 75],
-  [40.7128, -74.0060, 95],
-  [40.7200, -74.0100, 80],
-  [40.7500, -73.9800, 60],
-  [40.6500, -73.9500, 40]
+  [38.9072, -77.0369, 85], [38.8977, -77.0365, 95],
+  [38.9102, -77.0450, 45], [38.8893, -77.0502, 30],
+  [38.9000, -77.0100, 75], [40.7128, -74.0060, 95],
+  [40.7200, -74.0100, 80], [40.7500, -73.9800, 60],
+  [40.6500, -73.9500, 40],
 ];
+
+const InputField = ({ label, value, onChange, placeholder }) => (
+  <div>
+    <label style={{ display: 'block', fontSize: '0.72rem', fontWeight: '700', color: '#475569', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '8px' }}>
+      {label}
+    </label>
+    <input
+      type="number"
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      className="dark-input"
+    />
+  </div>
+);
 
 const Prediction = () => {
   const [formData, setFormData] = useState({ price_growth: '', demand: '', infra_score: '' });
@@ -31,151 +39,203 @@ const Prediction = () => {
       setLoading(true);
       setError(null);
       setResult(null);
-      
       const res = await axios.post('/api/predict', {
         price_growth: parseFloat(formData.price_growth) || 0,
-        demand: parseFloat(formData.demand) || 0,
-        infra_score: parseFloat(formData.infra_score) || 0
+        demand:       parseFloat(formData.demand)       || 0,
+        infra_score:  parseFloat(formData.infra_score)  || 0,
       });
       setResult(res.data.growth_score);
-    } catch (error) {
-      console.error("Inference Error", error);
-      setError("Failed to reach ML service. Please verify it is running actively.");
+    } catch {
+      setError('Failed to reach ML service. Verify the Python FastAPI microservice is running on port 8000.');
     } finally {
       setLoading(false);
     }
   };
 
+  const scoreLevel  = result === null ? null : result > 75 ? 'high' : result > 40 ? 'moderate' : 'low';
+  const scoreColor  = scoreLevel === 'high' ? '#ef4444' : scoreLevel === 'moderate' ? '#eab308' : '#22c55e';
+  const scoreLabel  = scoreLevel === 'high' ? 'High Sprawl Risk' : scoreLevel === 'moderate' ? 'Moderate Growth' : 'Low Activity';
+  const scoreBadge  = scoreLevel === 'high' ? 'badge-red' : scoreLevel === 'moderate' ? 'badge-yellow' : 'badge-green';
+
   return (
-    <div className="space-y-8 animate-in fade-in duration-500">
-      
-      <div className="border-b border-gray-200 pb-5">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-gray-900">Predictive Model</h1>
-        <p className="mt-1.5 text-sm text-gray-500">Run weighted linear inference on real estate factors to predict growth sprawl.</p>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+
+      {/* Page Header */}
+      <div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
+          <Brain size={14} color="#7c3aed" />
+          <span style={{ fontSize: '0.72rem', color: '#475569', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.08em' }}>ML Inference Engine</span>
+        </div>
+        <h1 style={{ fontSize: 'clamp(1.8rem, 3vw, 2.4rem)', fontWeight: '800', letterSpacing: '-0.04em', color: '#f1f5f9', lineHeight: 1.1, margin: '0 0 6px' }}>
+          Predictive Urban <span style={{ color: '#7c3aed' }}>Growth Model</span>
+        </h1>
+        <p style={{ fontSize: '0.85rem', color: '#475569', fontWeight: '400' }}>
+          Run weighted linear inference on real estate factors to predict growth sprawl.
+        </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        
-        {/* Left Column: Form & Result */}
-        <div className="lg:col-span-5 space-y-6 flex flex-col h-full">
-          <Card className="p-6 flex-1 flex flex-col">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="bg-indigo-50 p-2.5 rounded-lg border border-indigo-100">
-                <Activity className="text-indigo-600 w-5 h-5" />
+      {/* Main Grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.4fr', gap: '20px', alignItems: 'start' }}>
+
+        {/* Left Column */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+
+          {/* Inference Form Card */}
+          <div className="glass-card" style={{ padding: '22px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
+              <div className="icon-box" style={{ background: 'rgba(124,58,237,0.15)', border: '1px solid rgba(124,58,237,0.25)' }}>
+                <Activity size={16} color="#a78bfa" />
               </div>
               <div>
-                <h3 className="text-base font-semibold text-gray-900">Calculated Inference</h3>
-                <p className="text-gray-500 text-xs mt-0.5">Input local metrics (0-100 scales).</p>
+                <div style={{ fontSize: '0.95rem', fontWeight: '700', color: '#f1f5f9' }}>Calculated Inference</div>
+                <div style={{ fontSize: '0.72rem', color: '#475569' }}>Input local metrics (0–100 scales)</div>
               </div>
             </div>
-              
-            <form className="space-y-5 flex-1 flex flex-col">
-               <div className="space-y-4">
-                 <div>
-                   <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Price Growth</label>
-                   <input 
-                     type="number" 
-                     value={formData.price_growth} 
-                     onChange={e => setFormData({...formData, price_growth: e.target.value})} 
-                     placeholder="e.g. 75" 
-                     className="w-full rounded-lg border-gray-300 border bg-gray-50 px-3.5 py-2.5 text-sm text-gray-900 focus:bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors" 
-                   />
-                 </div>
-                 <div>
-                   <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Demand Base</label>
-                   <input 
-                     type="number" 
-                     value={formData.demand} 
-                     onChange={e => setFormData({...formData, demand: e.target.value})} 
-                     placeholder="e.g. 80" 
-                     className="w-full rounded-lg border-gray-300 border bg-gray-50 px-3.5 py-2.5 text-sm text-gray-900 focus:bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors" 
-                   />
-                 </div>
-                 <div>
-                   <label className="block text-xs font-semibold text-gray-600 uppercase tracking-wider mb-1.5">Infra Score</label>
-                   <input 
-                     type="number" 
-                     value={formData.infra_score} 
-                     onChange={e => setFormData({...formData, infra_score: e.target.value})} 
-                     placeholder="e.g. 60" 
-                     className="w-full rounded-lg border-gray-300 border bg-gray-50 px-3.5 py-2.5 text-sm text-gray-900 focus:bg-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors" 
-                   />
-                 </div>
-               </div>
-               
-               <div className="pt-6 mt-auto">
-                 <Button onClick={handlePredict} disabled={loading} className="w-full py-2.5">
-                   {loading ? 'Processing Model...' : 'Predict Growth Target'}
-                 </Button>
-               </div>
-               {error && (
-                 <div className="mt-4"><Alert message={error} type="error" /></div>
-               )}
-            </form>
-          </Card>
 
-          {/* Results section */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <InputField
+                label="Price Growth"
+                value={formData.price_growth}
+                onChange={e => setFormData({ ...formData, price_growth: e.target.value })}
+                placeholder="e.g. 75"
+              />
+              <InputField
+                label="Demand Base"
+                value={formData.demand}
+                onChange={e => setFormData({ ...formData, demand: e.target.value })}
+                placeholder="e.g. 80"
+              />
+              <InputField
+                label="Infrastructure Score"
+                value={formData.infra_score}
+                onChange={e => setFormData({ ...formData, infra_score: e.target.value })}
+                placeholder="e.g. 60"
+              />
+            </div>
+
+            <button
+              onClick={handlePredict}
+              disabled={loading}
+              className="accent-btn"
+              style={{ width: '100%', marginTop: '20px', padding: '12px' }}
+            >
+              {loading ? '⟳ Processing Model…' : 'Predict Growth Target →'}
+            </button>
+
+            {error && <div className="alert-dark-error" style={{ marginTop: '14px' }}>{error}</div>}
+          </div>
+
+          {/* Result Card */}
           {result !== null && (
-            <Card className="p-5 border-l-4 border-l-indigo-500 bg-gradient-to-r from-indigo-50 to-white">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="w-5 h-5 text-indigo-600" />
-                  <h4 className="font-semibold text-gray-900 text-sm">Target Prediction</h4>
+            <div className="glass-card" style={{
+              padding: '22px',
+              borderColor: `${scoreColor}30`,
+              boxShadow: `0 0 28px ${scoreColor}15`,
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <TrendingUp size={16} color={scoreColor} />
+                  <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#94a3b8' }}>Prediction Result</span>
                 </div>
-                <span className="font-bold text-3xl tracking-tight text-gray-900">{result}<span className="text-base font-medium text-gray-500 ml-0.5">%</span></span>
+                <span className={scoreBadge}>{scoreLabel}</span>
               </div>
-              
-              <div className="w-full bg-gray-200 rounded-full h-2 mb-3 overflow-hidden">
-                <div 
-                  className={`h-full rounded-full transition-all duration-1000 ease-out ${
-                    result > 75 ? 'bg-rose-500' : result > 40 ? 'bg-amber-500' : 'bg-emerald-500'
-                  }`} 
-                  style={{ width: `${result}%` }}
+
+              {/* Score Display */}
+              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '6px', marginBottom: '14px' }}>
+                <span style={{
+                  fontSize: '3.5rem', fontWeight: '900', lineHeight: 1,
+                  letterSpacing: '-0.05em', color: scoreColor,
+                  textShadow: `0 0 30px ${scoreColor}40`,
+                }}>
+                  {result}
+                </span>
+                <span style={{ fontSize: '1.2rem', color: '#475569', fontWeight: '600', marginBottom: '6px' }}>%</span>
+              </div>
+
+              {/* Progress Bar */}
+              <div className="progress-bar-dark" style={{ marginBottom: '10px' }}>
+                <div
+                  className="progress-bar-fill"
+                  style={{ width: `${result}%`, background: `linear-gradient(90deg, ${scoreColor}88, ${scoreColor})` }}
                 />
               </div>
-              
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-gray-500">Assessment:</span>
-                <span className="font-semibold text-gray-800 bg-white px-2 py-1 rounded shadow-sm border border-gray-100">
-                  {result > 75 ? 'High Sprawl Risk' : result > 40 ? 'Moderate Growth' : 'Low Activity'}
-                </span>
+
+              {/* Scale Labels */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.65rem', color: '#334155', fontWeight: '600' }}>
+                <span>0 — Low</span>
+                <span>40 — Moderate</span>
+                <span>75 — High Risk</span>
+                <span>100</span>
               </div>
-            </Card>
+
+              {/* Factor Summary */}
+              <div style={{ marginTop: '16px', paddingTop: '16px', borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                <div style={{ fontSize: '0.7rem', color: '#334155', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '10px' }}>Input Factors</div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  {[
+                    { label: 'Price Growth', value: formData.price_growth || '—', weight: '30%' },
+                    { label: 'Demand',       value: formData.demand       || '—', weight: '50%' },
+                    { label: 'Infra',        value: formData.infra_score  || '—', weight: '20%' },
+                  ].map(f => (
+                    <div key={f.label} style={{
+                      flex: 1, minWidth: '80px', padding: '8px 10px',
+                      background: 'rgba(255,255,255,0.03)', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)',
+                    }}>
+                      <div style={{ fontSize: '0.65rem', color: '#334155', fontWeight: '600', textTransform: 'uppercase' }}>{f.label}</div>
+                      <div style={{ fontSize: '1rem', fontWeight: '700', color: '#94a3b8', margin: '2px 0' }}>{f.value}</div>
+                      <div style={{ fontSize: '0.62rem', color: '#475569' }}>weight {f.weight}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           )}
         </div>
 
-        {/* Right Column: Visualization Map */}
-        <div className="lg:col-span-7 h-[600px] lg:h-auto">
-          <Card className="h-full p-2 bg-white flex flex-col relative isolate">
-            <div className="flex-1 w-full rounded-lg overflow-hidden border border-gray-100">
-              <MapContainer 
-                center={[38.9072, -77.0369]} 
-                zoom={6} 
-                style={{ height: '100%', width: '100%', zIndex: 0 }}
-              >
-                <TileLayer
-                  url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-                  attribution='&copy; CARTO'
-                />
-                <HeatmapLayer points={mockHeatmapData} />
-              </MapContainer>
-              
-              <div className="absolute bottom-6 right-6 bg-white/95 backdrop-blur shadow-lg border border-gray-200 p-4 rounded-xl text-xs z-[1000] w-48 pointer-events-none">
-                <p className="font-semibold text-gray-800 uppercase tracking-wide mb-3">Growth Intensity</p>
-                <div className="space-y-2.5">
-                  <div className="flex items-center gap-3">
-                    <div className="w-4 h-4 rounded shadow-sm bg-rose-500 border border-rose-600/20"></div> <span className="font-medium text-gray-600">High (80-100)</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-4 h-4 rounded shadow-sm bg-amber-400 border border-amber-500/20"></div> <span className="font-medium text-gray-600">Moderate (60-80)</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-4 h-4 rounded shadow-sm bg-emerald-400 border border-emerald-500/20"></div> <span className="font-medium text-gray-600">Low (0-60)</span>
-                  </div>
-                </div>
+        {/* Right Column — Heatmap */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <MapPin size={14} color="#475569" />
+            <span style={{ fontSize: '0.72rem', color: '#475569', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+              Growth Density Heatmap
+            </span>
+          </div>
+          <div className="map-container-dark" style={{ height: '540px', position: 'relative' }}>
+            <MapContainer
+              center={[38.9072, -77.0369]}
+              zoom={6}
+              style={{ height: '100%', width: '100%', zIndex: 0 }}
+            >
+              <TileLayer
+                url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+                attribution="&copy; CARTO"
+              />
+              <HeatmapLayer points={mockHeatmapData} />
+            </MapContainer>
+
+            {/* Map Legend Overlay */}
+            <div style={{
+              position: 'absolute', bottom: '16px', right: '16px', zIndex: 1000,
+              background: 'rgba(10,12,20,0.88)', backdropFilter: 'blur(10px)',
+              border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px',
+              padding: '14px 16px', minWidth: '160px',
+              pointerEvents: 'none',
+            }}>
+              <div style={{ fontSize: '0.68rem', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '10px' }}>
+                Growth Intensity
               </div>
+              {[
+                { color: '#ef4444', label: 'High  (80–100)' },
+                { color: '#eab308', label: 'Moderate (60–80)' },
+                { color: '#22c55e', label: 'Low  (0–60)' },
+              ].map(({ color, label }) => (
+                <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                  <div style={{ width: '10px', height: '10px', borderRadius: '3px', background: color, boxShadow: `0 0 6px ${color}80` }} />
+                  <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: '500' }}>{label}</span>
+                </div>
+              ))}
             </div>
-          </Card>
+          </div>
         </div>
 
       </div>

@@ -4,12 +4,24 @@ import Sidebar from '../layout/Sidebar';
 
 const Layout = ({ children }) => {
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-900">
-      <Navbar />
-      <div className="flex flex-1 overflow-hidden">
-        <Sidebar />
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
-          <div className="max-w-7xl mx-auto">
+    <div style={{
+      display: 'flex',
+      height: '100vh',
+      overflow: 'hidden',
+      background: 'var(--bg-deep)',
+    }}>
+      {/* Fixed Sidebar */}
+      <Sidebar />
+
+      {/* Main right panel */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        <Navbar />
+        <main style={{
+          flex: 1,
+          overflowY: 'auto',
+          padding: '24px',
+        }}>
+          <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
             {children}
           </div>
         </main>
